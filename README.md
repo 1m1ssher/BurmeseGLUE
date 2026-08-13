@@ -1,6 +1,6 @@
 # BurmeseGLUE
 
-A multi-task evaluation benchmark for Burmese natural language understanding, structured after the GLUE benchmark for English. Four tasks, one format, reproducible baselines — so that anyone evaluating Burmese NLP models is measuring the same things on the same splits.
+A multi-task evaluation benchmark for Burmese natural language understanding, structured after the GLUE benchmark for English. Four tasks, one format, reproducible baselines: anyone evaluating Burmese NLP models measures the same things on the same splits.
 
 The motivation is simple: Burmese is a low-resource language, and without a shared benchmark, every paper or project defines its own test set and metrics, which makes results incomparable. BurmeseGLUE fixes the splits, the data format, and the metrics.
 
@@ -50,7 +50,7 @@ python scripts/benchmark.py \
 
 ## Why Burmese Is Hard, Briefly
 
-Burmese script has no word boundaries — tokenization itself is a research problem — morphology is agglutinative, and pretraining data in Burmese is scarce relative to high-resource languages. Out of the box, multilingual models (mBERT, XLM-RoBERTa) typically trail their English performance on these tasks by a wide margin, which is exactly the gap this benchmark exists to measure and close. Baseline implementations for both TF-IDF + linear models and transformer models are included so you have a floor to beat before pulling anything heavier.
+Burmese script has no word boundaries (tokenization itself is a research problem), morphology is agglutinative, and pretraining data in Burmese is scarce relative to high-resource languages. Out of the box, multilingual models (mBERT, XLM-RoBERTa) typically trail their English performance on these tasks by a wide margin, which is exactly the gap this benchmark exists to measure and close. Baseline implementations for both TF-IDF + linear models and transformer models are included so you have a floor to beat before pulling anything heavier.
 
 ## Data Format
 
@@ -68,7 +68,7 @@ Sentiment and similarity use plain `text`/`label`/`score` JSONL records; NER use
 
 ## Contributing
 
-Corrections to datasets, new Burmese datasets that fit the format, metric fixes, or better baselines — issues and pull requests welcome. If you add a dataset, please note its license and provenance.
+Corrections to datasets, new Burmese datasets that fit the format, metric fixes, or better baselines: issues and pull requests welcome. If you add a dataset, please note its license and provenance.
 
 ## Citation
 
