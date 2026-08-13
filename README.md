@@ -1,290 +1,89 @@
 # BurmeseGLUE
 
-**A Standardized Evaluation Benchmark for Burmese Natural Language Understanding**
+A multi-task evaluation benchmark for Burmese natural language understanding, structured after the GLUE benchmark for English. Four tasks, one format, reproducible baselines — so that anyone evaluating Burmese NLP models is measuring the same things on the same splits.
 
-BurmeseGLUE is a multi-task benchmark for evaluating Burmese NLP models across diverse natural language understanding tasks. Inspired by the English GLUE benchmark, BurmeseGLUE provides a unified framework for reproducible evaluation of Burmese language models.
+The motivation is simple: Burmese is a low-resource language, and without a shared benchmark, every paper or project defines its own test set and metrics, which makes results incomparable. BurmeseGLUE fixes the splits, the data format, and the metrics.
 
-## Overview
+## Benchmark Composition
 
-BurmeseGLUE aggregates multiple curated Burmese datasets into a single benchmark with:
+| Task | Task type | Input | Output | Metrics |
+| --- | --- | --- | --- | --- |
+| Sentiment Classification | Classification | Burmese sentence | Sentiment label | Accuracy, Macro-F1, Precision, Recall |
+| Named Entity Recognition | Sequence labeling | Burmese tokens | Entity tags | Span-level F1, Precision, Recall |
+| Sentence Similarity | Regression | Sentence pair | Similarity score | Pearson, Spearman correlation |
+| Question Answering | Extractive span QA | Context + question | Answer span | Exact Match, Span-level F1 |
 
-- **4 Core NLU Tasks**: Sentiment Classification, Named Entity Recognition, Sentence Similarity, Question Answering
-- **Standardized Data Format**: Consistent JSON Lines format with fixed train/val/test splits (70/15/15)
-- **Task-Specific Metrics**: Accuracy/F1 for classification, span-level F1 for NER/QA, Pearson/Spearman for similarity
-- **Baseline Implementations**: TF-IDF + linear models and transformer-based models (mBERT, XLM-RoBERTa)
-- **Evaluation Pipeline**: Reproducible evaluation with unified reporting
+All datasets use a consistent JSON Lines format with fixed 70/15/15 train/val/test splits, so a score reported on BurmeseGLUE is reproducible by anyone who downloads the same data.
 
 ## Quick Start
 
-### Installation
-
 ```bash
-# Clone the repository
-git clone https://github.com/yourusername/burmeseglue.git
-cd burmeseglue
-
-# Install dependencies
+git clone https://github.com/1m1ssher/BurmeseGLUE.git
+cd BurmeseGLUE
 pip install -r requirements.txt
-
-# Install the package
 pip install -e .
 ```
 
-### Download Datasets
+Download the task datasets (or pick individual tasks):
 
 ```bash
-# Download all datasets
 python scripts/download_data.py --tasks all --data_dir ./data
-
-# Or download specific tasks
 python scripts/download_data.py --tasks sentiment,ner --data_dir ./data
 ```
 
-### Train a Model
+Train a baseline on one task:
 
 ```bash
-# Train a baseline model
 python scripts/train.py \
   --task sentiment \
   --model baseline \
   --output_dir ./runs/sentiment_baseline
-
-# Fine-tune a transformer model
-python scripts/train.py \
-  --task sentiment \
-  --model xlm-roberta-base \
-  --config configs/transformer.yaml \
-  --output_dir ./runs/sentiment_xlmr \
-  --epochs 5
 ```
 
-### Evaluate a Model
+Run the full benchmark on a transformer model:
 
 ```bash
-# Evaluate on test set
-python scripts/evaluate.py \
-  --task sentiment \
-  --model_path ./runs/sentiment_xlmr \
-  --split test
-
-# Output: metrics (accuracy, F1, etc.) and predictions
-```
-
-### Run Full Benchmark
-
-```bash
-# Evaluate model on all tasks
 python scripts/benchmark.py \
   --model xlm-roberta-base \
   --output benchmark_results.json
-
-# View aggregated scores across all tasks
 ```
 
-## Tasks
+## Why Burmese Is Hard, Briefly
 
-### 1. Sentiment Classification
+Burmese script has no word boundaries — tokenization itself is a research problem — morphology is agglutinative, and pretraining data in Burmese is scarce relative to high-resource languages. Out of the box, multilingual models (mBERT, XLM-RoBERTa) typically trail their English performance on these tasks by a wide margin, which is exactly the gap this benchmark exists to measure and close. Baseline implementations for both TF-IDF + linear models and transformer models are included so you have a floor to beat before pulling anything heavier.
 
-Binary or multi-class sentiment classification of Burmese text.
+## Data Format
 
-**Example:**
-```json
-{
-  "id": "sent_001",
-  "text": "ဤရုပ်ရှင်သည် အလွန်ကောင်းမွန်ပါသည်။",
-  "label": 1
-}
-```
+Sentiment and similarity use plain `text`/`label`/`score` JSONL records; NER uses `tokens` + `ner_tags`; QA uses `context`, `question`, and `answers` spans. Full schema examples for each task are in `examples/`, and the download script documents each source dataset's license and attribution.
 
-**Metrics:** Accuracy, Macro F1, Precision, Recall
+## Repository Layout
 
-### 2. Named Entity Recognition (NER)
-
-Token-level sequence labeling for named entities in Burmese text.
-
-**Example:**
-```json
-{
-  "id": "ner_001",
-  "tokens": ["မြန်မာနိုင်ငံ", "တွင်", "..."],
-  "ner_tags": [1, 0, 0]
-}
-```
-
-**Metrics:** Span-level F1, Precision, Recall (using seqeval)
-
-### 3. Sentence Similarity
-
-Regression task to predict semantic similarity between sentence pairs.
-
-**Example:**
-```json
-{
-  "id": "sim_001",
-  "text1": "ဤနေ့သည် ရာသီဥတုကောင်းသည်။",
-  "text2": "ယနေ့ရာသီဥတုမှာ ကောင်းမွန်ပါတယ်။",
-  "score": 4.5
-}
-```
-
-**Metrics:** Pearson Correlation, Spearman Correlation
-
-### 4. Question Answering
-
-Extractive QA where the answer is a span within the context.
-
-**Example:**
-```json
-{
-  "id": "qa_001",
-  "context": "မြန်မာနိုင်ငံသည် အရှေ့တောင်အာရှတွင် တည်ရှိသည်။",
-  "question": "မြန်မာနိုင်ငံသည် ဘယ်နေရာတွင် ရှိသနည်း။",
-  "answers": {
-    "text": ["အရှေ့တောင်အာရှတွင်"],
-    "answer_start": [18]
-  }
-}
-```
-
-**Metrics:** Exact Match (EM), F1
-
-## Project Structure
-
-```
-BurmeseGLUE/
-├── burmeseglue/              # Main package
-│   ├── datasets/             # Data loaders
-│   ├── tasks/                # Task processors
-│   ├── models/               # Model implementations
-│   ├── metrics/              # Evaluation metrics
-│   ├── training/             # Training utilities
-│   ├── evaluation/           # Evaluation pipeline
-│   └── utils/                # Common utilities
-├── scripts/                  # CLI scripts
-│   ├── download_data.py      # Download datasets
-│   ├── train.py              # Train models
-│   ├── evaluate.py           # Evaluate models
-│   └── benchmark.py          # Run full benchmark
-├── configs/                  # Configuration files
-│   ├── baseline.yaml         # Baseline configs
-│   └── transformer.yaml      # Transformer configs
-├── examples/                 # Example notebooks
-├── tests/                    # Unit tests
-└── data/                     # Data directory (gitignored)
-```
-
-## Baseline Models
-
-### TF-IDF + Linear Models
-
-Simple but effective baselines using TF-IDF features with:
-- Logistic Regression (classification)
-- Ridge Regression (similarity)
-- CRF (NER)
-
-### Transformer Models
-
-Fine-tuning multilingual transformers:
-- **mBERT** (bert-base-multilingual-cased)
-- **XLM-RoBERTa** (xlm-roberta-base)
-
-## Configuration
-
-Models are configured via YAML files. See `configs/` directory for examples.
-
-**Example transformer config:**
-```yaml
-model:
-  name: xlm-roberta-base
-  num_labels: 2
-
-training:
-  learning_rate: 2e-5
-  batch_size: 16
-  epochs: 5
-  warmup_steps: 500
-```
-
-## Results & Leaderboard
-
-### Baseline Results (Coming Soon)
-
-| Model | Sentiment | NER | Similarity | QA | Average |
-|-------|-----------|-----|------------|----|------------|
-| TF-IDF + LR | - | - | - | - | - |
-| mBERT | - | - | - | - | - |
-| XLM-RoBERTa | - | - | - | - | - |
-
-**Submit your results!** Open a PR to add your model to the leaderboard.
-
-## Development
-
-### Running Tests
-
-```bash
-# Install dev dependencies
-pip install -e ".[dev]"
-
-# Run tests
-pytest tests/ -v
-
-# Check code style
-black burmeseglue/ scripts/ tests/
-flake8 burmeseglue/ scripts/ tests/
-```
-
-### Adding a New Task
-
-1. Create dataset loader in `burmeseglue/datasets/your_task.py`
-2. Implement task processor in `burmeseglue/tasks/your_task.py`
-3. Add metrics in `burmeseglue/metrics/your_metrics.py`
-4. Update configuration files
-5. Add tests
-
-See existing implementations for reference.
-
-## Dataset Sources & Licenses
-
-- **Sentiment**: [Link to dataset and license]
-- **NER**: [Link to dataset and license]
-- **Similarity**: [Link to dataset and license]
-- **QA**: [Link to dataset and license]
-
-Please cite the original dataset papers when using BurmeseGLUE.
-
-## Citation
-
-If you use BurmeseGLUE in your research, please cite:
-
-```bibtex
-@misc{burmeseglue2026,
-  title={BurmeseGLUE: A Multi-Task Benchmark for Burmese Natural Language Understanding},
-  author={BurmeseGLUE Contributors},
-  year={2026},
-  url={https://github.com/yourusername/burmeseglue}
-}
-```
+| Path | Purpose |
+| --- | --- |
+| `scripts/` | Data download, training, and full-benchmark evaluation |
+| `burmeseglue/` | The Python package: loaders, metrics, and dataset registry |
+| `configs/` | Model and task configuration files |
+| `data/` | Downloaded dataset storage (populated by `download_data.py`) |
+| `examples/` | Per-task JSONL schema examples |
 
 ## Contributing
 
-We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
+Corrections to datasets, new Burmese datasets that fit the format, metric fixes, or better baselines — issues and pull requests welcome. If you add a dataset, please note its license and provenance.
 
-Key areas for contribution:
-- New tasks and datasets
-- Improved baseline implementations
-- Bug fixes and documentation
-- Leaderboard submissions
+## Citation
+
+If you use BurmeseGLUE in a paper or report, please cite the repository:
+
+```bibtex
+@software{burmeseglue,
+  author = {wh1sky02},
+  title = {BurmeseGLUE: A Benchmark for Burmese Natural Language Understanding},
+  year = {2026},
+  publisher = {GitHub},
+  url = {https://github.com/1m1ssher/BurmeseGLUE}
+}
+```
 
 ## License
 
-This project is licensed under the MIT License - see [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Inspired by the English GLUE benchmark
-- Built with PyTorch and Hugging Face Transformers
-- Thanks to all dataset contributors and the Burmese NLP community
-
----
-
-**Status:** 🚧 Under active development. Contributions welcome!
+See `LICENSE`. Dataset licenses vary by source and are documented in the download script.
